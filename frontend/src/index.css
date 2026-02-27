@@ -1,0 +1,43 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-base:    #07090f;
+  --bg-card:    #0d1117;
+  --bg-raised:  #161b22;
+  --bg-hover:   #1c2230;
+  --border:     #21262d;
+  --border-hi:  #30363d;
+  --text-1:     #e6edf3;
+  --text-2:     #8b949e;
+  --text-3:     #484f58;
+  --green:      #3fb950;
+  --green-dim:  #1a4424;
+  --blue:       #58a6ff;
+  --blue-dim:   #0d2137;
+  --purple:     #bc8cff;
+  --purple-dim: #1e1035;
+  --orange:     #d29922;
+  --orange-dim: #2a1f04;
+  --teal:       #39d353;
+  --red:        #f85149;
+  --red-dim:    #2d0f0e;
+  --font-sans:  'Syne', sans-serif;
+  --font-mono:  'JetBrains Mono', monospace;
+}
+
+html, body { height: 100%; }
+body { font-family: var(--font-sans); background: var(--bg-base); color: var(--text-1); -webkit-font-smoothing: antialiased; }
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg-base); }
+::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 4px; }
+
+@keyframes fadeUp   { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+@keyframes fadeIn   { from { opacity:0; } to { opacity:1; } }
+@keyframes spin     { to { transform: rotate(360deg); } }
+@keyframes pulse    { 0%,100%{opacity:1} 50%{opacity:.35} }
+@keyframes blink    { 0%,100%{opacity:1} 50%{opacity:0} }
+@keyframes scanline { from{transform:translateY(-5px)} to{transform:translateY(5px)} }
+@keyframes glow     { 0%,100%{box-shadow:0 0 8px rgba(88,166,255,.3)} 50%{box-shadow:0 0 20px rgba(88,166,255,.6)} }
+
+.fade-up { animation: fadeUp .45s ease forwards; }
+.fade-in { animation: fadeIn .35s ease forwards; }

@@ -1,0 +1,358 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Video AI Analyzer API",
+    "description": "Video content analysis API for extracting CMS metadata from video/audio files. Uses Whisper for speech-to-text and LLM (GPT-4o/LLaMA) for NLP analysis.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "Video AI Analyzer",
+      "url": "https://github.com/video-analyzer"
+    },
+    "license": {
+      "name": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8000",
+      "description": "Local development server"
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "summary": "Root endpoint",
+        "description": "Returns API status and available endpoints",
+        "operationId": "getRoot",
+        "tags": ["Health"],
+        "responses": {
+          "200": {
+            "description": "API status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "running"
+                    },
+                    "provider": {
+                      "type": "string",
+                      "enum": ["groq", "openai", "none"],
+                      "example": "groq"
+                    },
+                    "endpoints": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": ["/analyze", "/health"]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health check",
+        "description": "Checks backend health and AI provider status",
+        "operationId": "healthCheck",
+        "tags": ["Health"],
+        "responses": {
+          "200": {
+            "description": "Health status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "provider": {
+                      "type": "string",
+                      "enum": ["groq", "openai", "none"],
+                      "example": "groq"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/analyze": {
+      "post": {
+        "summary": "Analyze video/audio",
+        "description": "Uploads video/audio file, transcribes with Whisper, analyzes with LLM, returns structured CMS metadata for ad targeting.",
+        "operationId": "analyzeVideo",
+        "tags": ["Analysis"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Video or audio file (max 25MB). Supported: MP4, MOV, WEBM, MP3, WAV, M4A, OGG"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Analysis successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - Invalid file type or file too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable entity - No speech detected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error - No API key configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnalysisResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "success"
+          },
+          "provider": {
+            "type": "string",
+            "enum": ["groq", "openai"],
+            "example": "groq"
+          },
+          "transcript": {
+            "$ref": "#/components/schemas/Transcript"
+          },
+          "nlp": {
+            "$ref": "#/components/schemas/NLPAnalysis"
+          }
+        }
+      },
+      "Transcript": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Transcribed text from audio",
+            "example": "Welcome to this video about artificial intelligence and machine learning..."
+          },
+          "language": {
+            "type": "string",
+            "description": "Detected language code (ISO 639-1)",
+            "example": "en"
+          },
+          "duration": {
+            "type": "number",
+            "description": "Audio duration in seconds",
+            "example": 125.5
+          }
+        }
+      },
+      "NLPAnalysis": {
+        "type": "object",
+        "properties": {
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "5-8 specific topics discussed in the video",
+            "example": [
+              "Artificial Intelligence",
+              "Machine Learning",
+              "Technology",
+              "Innovation"
+            ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "IAB content categories for ad targeting",
+            "example": ["Technology", "Education"]
+          },
+          "adKeywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "10-12 keywords for ad targeting",
+            "example": [
+              "AI",
+              "tech",
+              "innovation",
+              "future",
+              "automation",
+              "data",
+              "science"
+            ]
+          },
+          "sentiment": {
+            "type": "string",
+            "enum": ["Positive", "Negative", "Neutral"],
+            "description": "Overall content sentiment",
+            "example": "Positive"
+          },
+          "contentRating": {
+            "type": "string",
+            "enum": ["G", "PG", "PG-13", "R"],
+            "description": "Content age rating",
+            "example": "PG"
+          },
+          "targetRegions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "ISO 3166-1 alpha-2 country codes for targeting",
+            "example": ["US", "IN", "GB"]
+          },
+          "contentSummary": {
+            "type": "string",
+            "description": "One sentence summary of the content",
+            "example": "An overview of artificial intelligence trends in 2024"
+          },
+          "adSlots": {
+            "$ref": "#/components/schemas/AdSlots"
+          },
+          "multilingualMeta": {
+            "$ref": "#/components/schemas/MultilingualMeta"
+          }
+        }
+      },
+      "AdSlots": {
+        "type": "object",
+        "properties": {
+          "preRoll": {
+            "type": "boolean",
+            "description": "Pre-roll ad enabled",
+            "example": true
+          },
+          "midRoll": {
+            "type": "boolean",
+            "description": "Mid-roll ad enabled",
+            "example": true
+          },
+          "postRoll": {
+            "type": "boolean",
+            "description": "Post-roll ad enabled",
+            "example": true
+          }
+        }
+      },
+      "MultilingualMeta": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "Localized title"
+            },
+            "description": {
+              "type": "string",
+              "description": "Localized description (2 sentences)"
+            }
+          }
+        },
+        "example": {
+          "en": {
+            "title": "AI Overview",
+            "description": "An in-depth look at artificial intelligence trends in modern technology and their impact on society."
+          },
+          "ml": {
+            "title": "AI അവലോകനം",
+            "description": "Modern technologyലെ കൃത്രിമബുദ്ധിയുടെ പ്രവണതകളെക്കുറിച്ചുള്ള ആഴത്തിലുള്ള ഒരു നോട്ടം."
+          },
+          "ar": {
+            "title": "نظرة عامة على الذكاء الاصطناعي",
+            "description": "نظرة متعمقة على اتجاهات الذكاء الاصطناعي في التكنولوجيا الحديثة."
+          },
+          "hi": {
+            "title": "AI अवलोकन",
+            "description": "आधुनिक प्रौद्योगिकी में कृत्रिम बुद्धिमत्ता के रुझानों की गहरी जांच।"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "Error message describing what went wrong",
+            "example": "Unsupported file type: application/json"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "API key for authentication (if enabled)"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Health check and status endpoints"
+    },
+    {
+      "name": "Analysis",
+      "description": "Video and audio analysis endpoints"
+    }
+  ]
+}
